@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceEntry
 
-from .const import CONF_CELL_SCAN_INTERVAL, CONF_MODULE_COUNT, DEFAULT_CELL_SCAN_INTERVAL
+from .const import CONF_CELL_SCAN_INTERVAL, CONF_MODULE_COUNT, DEFAULT_CELL_SCAN_INTERVAL, DOMAIN
 from .coordinator import (
     GceBmsCellCoordinator,
     GceBmsConfigCoordinator,
@@ -48,6 +49,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: GceBmsConfigEntry) -> bo
 async def async_unload_entry(hass: HomeAssistant, entry: GceBmsConfigEntry) -> bool:
     """Unload a config entry."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: GceBmsConfigEntry, device_entry: DeviceEntry
+) -> bool:
+    """Allow removing a device that no longer belongs to this entry.
+
+    A reconfigure to another host, port or unit ID changes the entry's unique ID,
+    so the device for the old address stays behind with its entities. Such a stale
+    device can be deleted; the device for the current address cannot, since the
+    integration would create it again on the next reload.
+    """
+    return not any(
+        identifier == (DOMAIN, entry.unique_id) for identifier in device_entry.identifiers
+    )
 
 
 async def _async_update_listener(hass: HomeAssistant, entry: GceBmsConfigEntry) -> None:
